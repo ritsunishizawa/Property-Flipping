@@ -247,9 +247,10 @@ const C = { navy:'#1F3864', line:'#C9CED6', label:'#EEF2F7', a:'#DDEBF7', b:'#E2
 const DEFAULT_SETTINGS = {
   defaults: { months:10, regBuy:600000, bkFlag:'あり', rate:2.5, loanFee:800000, util:5000,
               inshi:360000, ad:28800, hoken:57490, regSell:22000,
-              kyakuRate:3, incRate:0.3, sincRate:10, roumu:200000, taxRate:10, tmpRate:3 },
+              kyakuRate:3, incRate:0.6, incRateA:0.3, sincRate:10, roumu:200000, taxRate:10, tmpRate:3 },
   rules:    { bkRate:3, bkAdd:60000, loanRatio:100, yobiRate:2 },
-  display:  { taxDetail:true }
+  display:  { taxDetail:true },
+  ver: 2   // 2：販売インセンティブを自社付け0.6%・他社付け0.3%に分けた版
 };
 
 // 今お使いのExcel（サンプルシート）と同じ数値
@@ -257,7 +258,7 @@ const SAMPLE = { name:'サンプル物件', address:'', area:77.28, layout:'2SLD
   floor:2, floors:20, units:868, buy:45000000, months:10, sellA:67800000, sellB:69800000,
   regBuy:600000, reno:9000000, bkFlag:'あり', loan:null, rate:2.5, loanFee:800000, yobi:null,
   kanri:12500, shuzen:19620, other:1750, util:5000, kotei:150000,
-  inshi:360000, ad:28800, hoken:57490, regSell:22000, kyakuRate:3, incRate:0.3,
+  inshi:360000, ad:28800, hoken:57490, regSell:22000, kyakuRate:3, incRate:0.6, incRateA:0.3,
   rent:0, rentM:0, genka:0, ippan:0, roumu:200000, sincRate:10,
   lands:[{eval:null, den:null, num:null}], bldgEval:null, taxRate:10, tmpRate:3, buyTaxIn:null, rentedBuy:false };
 
@@ -315,7 +316,9 @@ function mergeSettings(saved){
   const s = clone(DEFAULT_SETTINGS);
   if (saved && typeof saved === 'object'){
     for (const g of ['defaults','rules','display']) if (saved[g]) Object.assign(s[g], saved[g]);
+    if (!(saved.ver >= 2) && s.defaults.incRate === 0.3) s.defaults.incRate = 0.6;
   }
+  s.ver = DEFAULT_SETTINGS.ver;
   return s;
 }
 let settings = mergeSettings(store.get(KEY_SET));
@@ -358,7 +361,7 @@ function blankValues(){
     floor:null, floors:null, units:null, buy:null, months:d.months, sellA:null, sellB:null,
     regBuy:d.regBuy, reno:null, bkFlag:d.bkFlag, loan:null, rate:d.rate, loanFee:d.loanFee, yobi:null,
     kanri:null, shuzen:null, other:null, util:d.util, kotei:null,
-    inshi:d.inshi, ad:d.ad, hoken:d.hoken, regSell:d.regSell, kyakuRate:d.kyakuRate, incRate:d.incRate,
+    inshi:d.inshi, ad:d.ad, hoken:d.hoken, regSell:d.regSell, kyakuRate:d.kyakuRate, incRate:d.incRate, incRateA:d.incRateA,
     rent:null, rentM:null, genka:null, ippan:null, roumu:d.roumu, sincRate:d.sincRate,
     lands:[emptyLand()], bldgEval:null, taxRate:d.taxRate, tmpRate:d.tmpRate, buyTaxIn:null, rentedBuy:false };
 }
@@ -439,7 +442,7 @@ function compute(v, rules){
     o.sub2 = r.loanFee + r.yobi + r.util + r.kanri + r.kotei;
     o.cost = o.sub1 + o.sub2;
     o.kyaku = key === 'A' ? xround((P - o.saleTax) * n0(v.kyakuRate) / 100) : 0;
-    o.inc   = key === 'B' ? xround((P - o.saleTax) * n0(v.incRate) / 100) : 0;
+    o.inc   = xround((P - o.saleTax) * n0(key === 'B' ? v.incRate : v.incRateA) / 100);
     o.sub3 = o.inshi + o.ad + o.hoken + o.regSell + o.kyaku + o.inc;
     o.gross = o.rev - o.cost - o.genka - o.sub3;
     o.interest = r.interest;
@@ -500,10 +503,11 @@ const SECTIONS = [
     {k:'ad', label:'広告宣伝費', type:'yen'},
     {k:'hoken', label:'まもりすまい保険', type:'yen'},
     {k:'regSell', label:'売却時登記費用', type:'yen'},
-    {k:'kyakuRate', label:'客付仲介手数料率', tone:'a', type:'pct'},
-    {k:'incRate', label:'販売インセンティブ率', tone:'b', type:'pct'},
-  ], foot:(v,c) => [['客付仲介手数料（他社付け）', c.A.kyaku], ['販売インセンティブ（自社付け）', c.B.inc]],
-     footNote:'どちらも（販売価格−売却時の消費税）×率' },
+    {k:'kyakuRate', label:'客付仲介手数料率（他社付け）', tone:'a', type:'pct'},
+    {k:'incRate', label:'販売インセンティブ率（自社付け）', tone:'b', type:'pct'},
+    {k:'incRateA', label:'販売インセンティブ率（他社付け）', tone:'a', type:'pct'},
+  ], foot:(v,c) => [['客付仲介手数料（他社付け）', c.A.kyaku], ['販売インセンティブ（他社付け）', c.A.inc], ['販売インセンティブ（自社付け）', c.B.inc]],
+     footNote:'いずれも（販売価格−売却時の消費税）×率' },
   { title:'その他', fields:[
     {k:'rent', label:'賃料', type:'yen', unit:'円/月'},
     {k:'rentM', label:'賃貸月数', type:'int', unit:'ヶ月'},
@@ -737,7 +741,7 @@ const REPORT_ROWS = [
   {g:'販売費用', label:'まもりすまい保険', key:'hoken'},
   {g:'販売費用', label:'売却時登記費用', key:'regSell'},
   {g:'販売費用', label:'客付仲介手数料', key:'kyaku', only:'A'},
-  {g:'販売費用', label:'販売インセンティブ', key:'inc', only:'B'},
+  {g:'販売費用', label:'販売インセンティブ', key:'inc'},
   {g:'販売費用', label:'小計', key:'sub3', st:'sub'},
   {label:'ＰＪ粗利益', key:'gross', st:'profit'},
   {label:'金利', key:'interest', st:'single'},
@@ -1219,7 +1223,8 @@ function openSettings(){
     {k:'hoken', label:'まもりすまい保険', type:'yen'},
     {k:'regSell', label:'売却時登記費用', type:'yen'},
     {k:'kyakuRate', label:'客付仲介手数料率', type:'pct'},
-    {k:'incRate', label:'販売インセンティブ率', type:'pct'},
+    {k:'incRate', label:'販売インセンティブ率（自社付け）', type:'pct'},
+    {k:'incRateA', label:'販売インセンティブ率（他社付け）', type:'pct'},
     {k:'sincRate', label:'仕入担当インセンティブ率', type:'pct'},
     {k:'roumu', label:'労務費・販売費', type:'yen', unit:'円/月'},
     {k:'taxRate', label:'消費税率', type:'pct'},
