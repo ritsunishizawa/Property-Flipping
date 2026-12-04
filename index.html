@@ -807,7 +807,7 @@ function buildSVGCompact(v, c, opt = {}){
   rect(dx[1], y, dw[1], HH, C.navy); text(dx[1] + dw[1] / 2, y + HH / 2, '項目', {size:13, weight:700, anchor:'middle', fill:'#fff'});
   rect(dx[2], y, dw[2] + dw[3], HH, C.a);
   text(dx[2] + (dw[2] + dw[3]) / 2, y + HH / 2, `他社付け（手数料${fmtRate(v.kyakuRate)}）`, {size:13, weight:700, anchor:'middle', fitW:dw[2] + dw[3] - 6});
-  rect(dx[4], y, dw[4] + dw[5], HH, C.b); text(dx[4] + (dw[4] + dw[5]) / 2, y + HH / 2, '自社付け（手数料無料）', {size:13, weight:700, anchor:'middle'});
+  rect(dx[4], y, dw[4] + dw[5], HH, C.b); text(dx[4] + (dw[4] + dw[5]) / 2, y + HH / 2, '自社付け', {size:13, weight:700, anchor:'middle'});
   y += HH;
   const top = y;
   const STY = { sub:[C.sub, 700, 15], cost:[C.cost, 700, 15], profit:[C.profit, 700, 16], profit2:[C.profit2, 700, 16.5], single:['#fff', 400, 15] };
@@ -925,7 +925,7 @@ function buildSVGWide(v, c){
   rect(dx[0], y, dw[0], HH, C.navy); text(dx[0] + dw[0] / 2, y + HH / 2, '区分', {size:13.5, weight:700, anchor:'middle', fill:'#fff'});
   rect(dx[1], y, dw[1], HH, C.navy); text(dx[1] + dw[1] / 2, y + HH / 2, '項目', {size:13.5, weight:700, anchor:'middle', fill:'#fff'});
   rect(dx[2], y, dw[2] + dw[3], HH, C.a); text(dx[2] + (dw[2] + dw[3]) / 2, y + HH / 2, `他社付け（客付手数料${fmtRate(v.kyakuRate)}）`, {size:13.5, weight:700, anchor:'middle'});
-  rect(dx[4], y, dw[4] + dw[5], HH, C.b); text(dx[4] + (dw[4] + dw[5]) / 2, y + HH / 2, '自社付け（手数料無料）', {size:13.5, weight:700, anchor:'middle'});
+  rect(dx[4], y, dw[4] + dw[5], HH, C.b); text(dx[4] + (dw[4] + dw[5]) / 2, y + HH / 2, '自社付け', {size:13.5, weight:700, anchor:'middle'});
   y += HH;
   const top = y;
   const STY = { sub:[C.sub, 700, 13.5], cost:[C.cost, 700, 13.5], profit:[C.profit, 700, 14.5], profit2:[C.profit2, 700, 15.5], single:['#fff', 400, 13.5] };
